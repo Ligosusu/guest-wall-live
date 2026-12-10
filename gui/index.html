@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gửi góp ý — Guest Wall Live</title>
+<link rel="stylesheet" href="/assets/app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/config.js"></script></head>
+<body><div class="wrap">
+<header><div><div class="logo">SG Premium Living · Mũi Né</div>
+<h1 style="font-size:40px">Gửi góp ý</h1>
+<div class="sub">Send feedback in 20 seconds — no app, no login. Lễ tân sẽ thấy ngay.</div></div></header>
+
+<form id="f">
+  <label for="ten">Họ tên · Your name *</label>
+  <input id="ten" required maxlength="80" placeholder="Chị Mai Phương" autocomplete="name">
+  <label for="phong">Số phòng · Room</label>
+  <input id="phong" maxlength="20" placeholder="502" inputmode="numeric">
+  <label>Đánh giá · Your rating *</label>
+  <div class="pick" id="pick"></div>
+  <label for="nd">Nội dung · Feedback *</label>
+  <textarea id="nd" required maxlength="500" placeholder="Bữa sáng rất ngon, nhân viên rất dễ thương!"></textarea>
+  <button class="btn-gold" id="send" type="submit">Gửi góp ý · Send</button>
+  <p id="msg" class="center"></p>
+</form>
+
+<div id="thanks" class="center" style="display:none;max-width:560px;margin:30px auto">
+  <p class="thanks">💛 Cảm ơn bạn!<br>Your feedback is already on the reception wall.</p>
+  <button class="btn-ghost" onclick="location.reload()">Gửi góp ý khác · Send another</button>
+  <p><a href="/tuong/">Xem tường lễ tân · See the live wall →</a></p>
+</div>
+</div>
+<script>
+const db = supabase.createClient(GWL.supabaseUrl, GWL.supabaseKey);
+let rating = 5;
+const pick = document.getElementById('pick');
+function drawPick(){
+  pick.innerHTML = [1,2,3,4,5].map(n =>
+    `<button type="button" class="${n<=rating?'on':''}" aria-label="${n} stars" onclick="rating=${n};drawPick()">★</button>`).join('');
+}
+drawPick();
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('send');
+  btn.disabled = true; btn.textContent = 'Đang gửi…';
+  const { error } = await db.from('guest_wall_feedback').insert({
+    ten_khach: document.getElementById('ten').value.trim(),
+    phong: document.getElementById('phong').value.trim(),
+    so_sao: rating,
+    noi_dung: document.getElementById('nd').value.trim()
+  });
+  if (error) {
+    document.getElementById('msg').textContent = 'Gửi chưa được: ' + error.message;
+    btn.disabled = false; btn.textContent = 'Gửi góp ý · Send';
+    return;
+  }
+  document.getElementById('f').style.display = 'none';
+  document.getElementById('thanks').style.display = 'block';
+});
+</script></body></html>
