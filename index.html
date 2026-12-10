@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest Wall Live — QR guest feedback, instantly on the reception wall</title>
+<meta name="description" content="Guests scan a QR code and send feedback in 20 seconds. Reception sees it instantly via Supabase Realtime; low ratings turn red.">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script></head>
+<body><div class="wrap">
+<div class="hero">
+  <div>
+    <div class="logo">SG Premium Living · Mũi Né, Vietnam</div>
+    <h1>Guest Wall Live</h1>
+    <p class="sub">At my hotel in Mũi Né, guest feedback used to live on paper — and managers heard about problems too late.
+    Now guests scan a QR code in their room, rate with stars and send feedback in <b>20 seconds</b>.
+    Reception sees it <b>instantly</b> on a live wall, powered by <b>Supabase Realtime</b>. 1–2★ feedback turns red so the team fixes it before checkout.</p>
+    <div class="cta">
+      <a href="/tuong/"><span class="btn-gold">🖥 Reception wall · /tuong</span></a>
+      <a href="/gui/"><span class="btn-ghost">📱 Guest form · /gui</span></a>
+    </div>
+    <p class="sub" style="font-size:15px;margin-top:20px">No app. No login. One Supabase table, Row Level Security, Realtime INSERT/UPDATE — built in the Supabase Launch Week Hackathon build hour.</p>
+  </div>
+  <div class="center">
+    <div class="qrbox"><canvas id="qr" width="280" height="280"></canvas></div>
+    <p class="sub" style="margin:14px auto 0">Scan to send feedback<br><span id="qrurl"></span></p>
+  </div>
+</div>
+<footer>Guest Wall Live · Supabase Launch Week Hackathon · Team huunguyen (solo, remote from Vietnam)</footer>
+</div>
+<script>
+const target = location.origin + '/gui/';
+document.getElementById('qrurl').textContent = target;
+QRCode.toCanvas(document.getElementById('qr'), target, { width:280, margin:1, color:{dark:'#0d2137', light:'#ffffff'} });
+</script></body></html>
