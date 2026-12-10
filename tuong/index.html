@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest Wall Live — Reception Wall</title>
+<link rel="stylesheet" href="/assets/app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/config.js"></script></head>
+<body><div class="wrap">
+<header><div><div class="logo">SG Premium Living · Mũi Né</div>
+<h1>Guest Wall Live</h1>
+<div class="sub">Reception wall — guest feedback appears here instantly with Supabase Realtime. Low ratings turn red so the team can act before checkout.</div></div>
+<div class="live"><span class="dot"></span><span id="liveText">Connecting…</span></div></header>
+
+<div class="stats">
+<div class="stat"><b id="stTotal">–</b><span>feedback received</span></div>
+<div class="stat"><b id="stAvg">–</b><span>average stars</span></div>
+<div class="stat"><b id="stAlert">–</b><span>need attention (1–2★)</span></div>
+<div class="stat"><b id="stPending">–</b><span>not handled yet</span></div>
+</div>
+
+<div class="grid" id="wall"></div>
+<footer>Built in the Supabase Launch Week Hackathon build hour · Guests scan the QR in their room → <a href="/gui/">/gui</a> · No app, no login, 20 seconds.</footer>
+</div>
+<script>
+const db = supabase.createClient(GWL.supabaseUrl, GWL.supabaseKey);
+const wall = document.getElementById('wall');
+let rows = [];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stars = n => '★★★★★'.slice(0,n) + '<span class="off">' + '★★★★★'.slice(0,5-n) + '</span>';
+const ago = t => { const m = Math.max(0, Math.round((Date.now()-new Date(t))/60000));
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m/60) + ' h ago'; };
+
+function render(newId){
+  rows.sort((a,b)=> new Date(b.created_at)-new Date(a.created_at));
+  document.getElementById('stTotal').textContent = rows.length;
+  document.getElementById('stAvg').textContent = rows.length ? (rows.reduce((s,r)=>s+r.so_sao,0)/rows.length).toFixed(1)+'★' : '–';
+  document.getElementById('stAlert').textContent = rows.filter(r=>r.so_sao<=2 && !r.da_xu_ly).length;
+  document.getElementById('stPending').textContent = rows.filter(r=>!r.da_xu_ly).length;
+  wall.innerHTML = rows.map(r => `
+    <article class="card ${r.so_sao<=2 && !r.da_xu_ly ? 'alert':''} ${r.da_xu_ly?'done':''} ${r.id===newId?'new':''}">
+      <div class="stars">${stars(r.so_sao)}</div>
+      <div class="name">${esc(r.ten_khach)}</div>
+      <div class="meta">Room ${esc(r.phong||'—')} · ${ago(r.created_at)}</div>
+      <p class="text">${esc(r.noi_dung)}</p>
+      ${r.so_sao<=2 && !r.da_xu_ly ? '<span class="badge red">⚠ NEEDS ATTENTION</span><br><br>' : ''}
+      ${r.da_xu_ly ? '<span class="badge green">✓ HANDLED · Đã xử lý</span>'
+                   : `<button class="btn-gold" onclick="handleIt('${r.id}')">Đã xử lý · Mark handled</button>`}
+    </article>`).join('') || '<p>No feedback yet — scan the QR and be the first.</p>';
+}
+async function handleIt(id){
+  const { error } = await db.from('guest_wall_feedback').update({ da_xu_ly:true }).eq('id', id);
+  if (error) alert('Update failed: ' + error.message);
+}
+async function load(){
+  const { data, error } = await db.from('guest_wall_feedback').select('*').order('created_at',{ascending:false}).limit(60);
+  if (error) { document.getElementById('liveText').textContent = 'Load error'; console.error(error); return; }
+  rows = data; render();
+}
+load();
+db.channel('feedback-wall')
+  .on('postgres_changes', { event:'INSERT', schema:'public', table:'guest_wall_feedback' }, p => {
+      if (!rows.some(r=>r.id===p.new.id)) rows.unshift(p.new);
+      render(p.new.id);
+  })
+  .on('postgres_changes', { event:'UPDATE', schema:'public', table:'guest_wall_feedback' }, p => {
+      const i = rows.findIndex(r=>r.id===p.new.id);
+      if (i>=0) rows[i]=p.new; else rows.unshift(p.new);
+      render();
+  })
+  .subscribe(status => {
+      document.getElementById('liveText').textContent =
+        status==='SUBSCRIBED' ? 'LIVE · Realtime connected' : 'Realtime: ' + status;
+  });
+setInterval(()=>render(), 60000);
+</script></body></html>
